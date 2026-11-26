@@ -596,6 +596,9 @@ app.MapMethods("/api/push/{key}", ["POST", "PUT"], async (string key, int? ttl, 
     var (data, error) = await PushStore.ReadBody(req);
     if (error is not null) return Results.BadRequest(new { error });
     error = push.Set(key, data!.Value, ttl);
+    // live values (sensor readings several times a second) reach the phone now, not at the next whole second;
+    // the streams send at most one poked state every 100 ms
+    if (error is null) StateSignal.Poke();
     return error is null ? Results.Json(new { ok = true, key, version = push.Version }) : Results.BadRequest(new { error });
 });
 app.MapDelete("/api/push/{key}", (string key, PushStore push) => push.Remove(key) ? Results.Ok() : Results.NotFound());
