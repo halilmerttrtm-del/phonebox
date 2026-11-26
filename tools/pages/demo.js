@@ -25,7 +25,7 @@
     ['screenoff', 'Screen Off', '🌙', '#8b5cf6'], ['lock', 'Lock', '🔒', '#ef4444'], ['settings', 'Settings', '⚙️', '#94a3b8'],
   ].map(([id, label, icon, color]) => ({ id, label, icon, color, cmd: id === 'mute' ? 'builtin:mute' : 'demo', args: null, toggle: false }));
   const PAGES = ['home', 'dashboard', 'ai', 'work', 'system', 'procs', 'deck', 'music', 'status', 'ambient', 'world', 'daily', 'markets', 'feeds', 'focus', 'calm', 'clock', 'automation', 'planner', 'nightstand', 'weekend', 'focuswork',
-    'codexbar', 'devops', 'audio-deck', 'stream-deck', 'meeting-deck', 'development-deck', 'music-deck', 'system-deck'];
+    'codexbar', 'devops', 'audio-deck', 'stream-deck', 'meeting-deck', 'development-deck', 'music-deck', 'system-deck', 'smarthome'];
 
   let catalog = null;
   async function loadCatalog() {
@@ -79,7 +79,8 @@
         const t = byId[id], seen = {};
         return { appearance: null, id, title: t.title, icon: t.icon, enabled: true, idleSec: null, widgets: t.widgets.map((w) => {
           const n = (seen[w.type] = (seen[w.type] || 0) + 1);
-          const control = w.type === 'docker' || /^obs(-|$)/.test(w.type) ? { control: true } : {};
+          const control = w.type === 'docker' || /^obs(-|$)/.test(w.type) ? { control: true }
+            : w.type === 'tuya' ? { items: Object.keys(tuya).map((id) => ({ id, control: true })) } : {};
           return { ...w, id: n === 1 ? w.type : `${w.type}-${n}`, options: { ...(w.options || {}), ...control } };
         }) };
       }),
@@ -94,6 +95,7 @@
       charge: { enabled: true, min: 50, max: 80, method: 'ha', entity: 'switch.phone_charger', onShortcut: null, offShortcut: null },
       phones: [], calendars: [],
       homeAssistant: { url: null, token: null },
+      tuya: { region: 'eu', accessId: 'demo', accessSecret: null },
       obs: { enabled: true, url: 'ws://127.0.0.1:4455', password: null },
     };
     c = JSON.parse(JSON.stringify(c, (_, v) => v === null ? undefined : v)); // the agent leaves unset (null) settings out
@@ -277,6 +279,58 @@
     if (!e) return;
     if (id.startsWith('lock.')) e.state = e.state === 'locked' ? 'unlocked' : 'locked';
     else if (/^(light|switch)\./.test(id)) e.state = e.state === 'on' ? 'off' : 'on';
+  }
+
+  // made-up Tuya devices with their specifications (TuyaCloud's answer); commands change their states
+  const tyInt = (min, max, unit = '', scale = 0, step = 1) => ({ min, max, unit, scale, step });
+  const tyHsv = { h: tyInt(0, 360), s: tyInt(0, 1000), v: tyInt(0, 1000) };
+  const tuya = {
+    bfdesk01: { name: 'Desk lamp', category: 'dj', online: true,
+      status: { switch_led: true, work_mode: 'white', bright_value_v2: 720, temp_value_v2: 380, colour_data_v2: '{"h":30,"s":900,"v":1000}', countdown_1: 0 },
+      functions: [['switch_led', 'Boolean', {}], ['work_mode', 'Enum', { range: ['white', 'colour', 'scene', 'music'] }], ['bright_value_v2', 'Integer', tyInt(10, 1000)],
+        ['temp_value_v2', 'Integer', tyInt(0, 1000)], ['colour_data_v2', 'Json', tyHsv], ['countdown_1', 'Integer', tyInt(0, 86400, 's')]] },
+    bfstrip02: { name: 'LED strip', category: 'dd', online: true,
+      status: { switch_led: true, work_mode: 'colour', bright_value_v2: 1000, temp_value_v2: 500, colour_data_v2: '{"h":280,"s":1000,"v":900}' },
+      functions: [['switch_led', 'Boolean', {}], ['work_mode', 'Enum', { range: ['white', 'colour', 'scene', 'music'] }], ['bright_value_v2', 'Integer', tyInt(10, 1000)],
+        ['temp_value_v2', 'Integer', tyInt(0, 1000)], ['colour_data_v2', 'Json', tyHsv]] },
+    bfplug03: { name: 'Coffee machine', category: 'cz', online: true,
+      status: { switch_1: false, countdown_1: 0, cur_power: 0, cur_voltage: 2291, cur_current: 0, child_lock: false, relay_status: 'memory' },
+      functions: [['switch_1', 'Boolean', {}], ['countdown_1', 'Integer', tyInt(0, 86400, 's')], ['child_lock', 'Boolean', {}], ['relay_status', 'Enum', { range: ['off', 'on', 'memory'] }]],
+      readable: [['cur_power', 'Integer', tyInt(0, 50000, 'W', 1)], ['cur_voltage', 'Integer', tyInt(0, 5000, 'V', 1)], ['cur_current', 'Integer', tyInt(0, 30000, 'mA')]] },
+    bfcurt04: { name: 'Living room curtain', category: 'cl', online: true,
+      status: { control: 'stop', percent_control: 65, percent_state: 65, control_back_mode: 'forward' },
+      functions: [['control', 'Enum', { range: ['open', 'stop', 'close'] }], ['percent_control', 'Integer', tyInt(0, 100, '%')], ['control_back_mode', 'Enum', { range: ['forward', 'back'] }]] },
+    bfac05: { name: 'Air conditioner', category: 'kt', online: true,
+      status: { switch: false, temp_set: 23, temp_current: 26, mode: 'cold', windspeed: 'auto' },
+      functions: [['switch', 'Boolean', {}], ['temp_set', 'Integer', tyInt(16, 30, '℃')], ['mode', 'Enum', { range: ['cold', 'hot', 'wet', 'wind', 'auto'] }],
+        ['windspeed', 'Enum', { range: ['auto', 'low', 'middle', 'high'] }]],
+      readable: [['temp_current', 'Integer', tyInt(-20, 60, '℃')]] },
+    bfsens06: { name: 'Bedroom', category: 'wsdcg', online: true, status: { va_temperature: 214, va_humidity: 47, battery_percentage: 88 }, functions: [],
+      readable: [['va_temperature', 'Integer', tyInt(-200, 600, '℃', 1)], ['va_humidity', 'Integer', tyInt(0, 100, '%')], ['battery_percentage', 'Integer', tyInt(0, 100, '%')]] },
+    bfdoor07: { name: 'Front door', category: 'mcs', online: true, status: { doorcontact_state: false, battery_percentage: 64 }, functions: [],
+      readable: [['doorcontact_state', 'Boolean', {}], ['battery_percentage', 'Integer', tyInt(0, 100, '%')]] },
+  };
+  const tyFn = ([code, type, values]) => ({ code, type, values });
+  const tyScenes = [{ home: '1001', id: 'sc1', name: 'Movie night' }, { home: '1001', id: 'sc2', name: 'Good night' }, { home: '1001', id: 'sc3', name: 'Leaving home' }];
+  function tuyaState(ids, scenes) {
+    const devices = ids.filter((id) => tuya[id]).map((id) => {
+      const d = tuya[id];
+      return { id, name: d.name, category: d.category, online: d.online, control: true, status: { ...d.status }, functions: d.functions.map(tyFn), readable: (d.readable || []).map(tyFn) };
+    });
+    return { configured: true, error: null, devices, scenes: scenes ? tyScenes : [], calls: 42 };
+  }
+  function tuyaCommand(id, json) {
+    const d = tuya[id];
+    if (!d) return 'controlling this device is not allowed in the widget\'s settings';
+    let cmds;
+    try { cmds = JSON.parse(json || '[]'); } catch (_) { return 'commands are not valid JSON'; }
+    for (const c of cmds) {
+      if (!d.functions.some(([code]) => code === c.code)) return `${c.code} cannot be set on this device`;
+      d.status[c.code] = c.value && typeof c.value === 'object' ? JSON.stringify(c.value) : c.value;
+      if (c.code === 'percent_control') d.status.percent_state = c.value;
+      if (c.code === 'control' && c.value !== 'stop') d.status.percent_state = d.status.percent_control = c.value === 'open' ? 100 : 0;
+    }
+    return null;
   }
 
   // made-up containers; start / stop / restart change them
@@ -882,6 +936,11 @@
     if (path === '/api/ha/entities') return json({ configured: true, error: null, entities: Object.keys(ha).sort().map((id) => ({ id, name: ha[id].name, switchable: /^(light|switch|lock|scene)\./.test(id) })) });
     if (path === '/api/ha/states') return json(haStates((q.get('ids') || '').split(',').filter(Boolean)));
     if (path.startsWith('/api/ha/toggle/') && method === 'POST') { haToggle(decodeURIComponent(path.slice(15))); return json({ ok: true }); }
+    if (path === '/api/tuya/state') return json(tuyaState((q.get('ids') || '').split(',').filter(Boolean), q.get('scenes') === 'true'));
+    if (path.startsWith('/api/tuya/command/') && method === 'POST') { const error = tuyaCommand(decodeURIComponent(path.slice(18)), q.get('c')); return error ? json({ error }, 400) : json({ ok: true }); }
+    if (path.startsWith('/api/tuya/scene/') && method === 'POST') return json({ ok: true });
+    if (path === '/api/tuya/devices') return json({ configured: true, error: null, devices: Object.entries(tuya).map(([id, d]) => ({ id, name: d.name, category: d.category, online: d.online })) });
+    if (path === '/api/tuya/test' && method === 'POST') return json({ result: `Connected: ${Object.keys(tuya).length} devices` });
     if (path.startsWith('/api/docker/') && method === 'POST') {
       const [, , , id, action] = path.split('/');
       if (!allows(await config(), (t) => t === 'docker')) return json({ error: "starting and stopping containers is turned off in the widget's settings" }, 400);

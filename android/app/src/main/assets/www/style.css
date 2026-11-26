@@ -1415,6 +1415,65 @@ html.beat-4 .obs-pill.on .obs-led { box-shadow: 0 0 34px rgba(239, 68, 68, .9); 
 .ha-state { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ha-tile.on .ha-state { color: #fde68a; }
 .ha-err { grid-column: 1 / -1; font-size: 12px; color: #f59e0b; }
+/* Tuya / Smart Life: tiles like Home Assistant's, tinted with a light's colour; the controls open in a dialog */
+.w-tuya { padding: 9px 10px; display: flex; flex-direction: column; gap: 6px; }
+.w-tuya .w-title { color: #ff6a3d; }
+.ty-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(108px, 1fr)); grid-auto-rows: minmax(66px, 1fr); gap: 6px; overflow: hidden; }
+.ty-tile { --ty-tint: rgb(250 204 21); position: relative; display: flex; flex-direction: column; justify-content: center; gap: 2px; padding: 6px 26px 6px 9px; border-radius: 12px;
+  background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .06); min-width: 0; transition: background .2s, border-color .2s; user-select: none; -webkit-user-select: none; }
+.ty-tile.on { background: rgba(250, 204, 21, .14); border-color: rgba(250, 204, 21, .35); background: color-mix(in srgb, var(--ty-tint) 16%, transparent); border-color: color-mix(in srgb, var(--ty-tint) 42%, transparent); }
+.ty-tile.can:active { transform: scale(.97); }
+.ty-tile.busy { opacity: .6; }
+.ty-tile.gone { opacity: .45; }
+.ty-ico { font-size: 20px; line-height: 1; }
+.ty-name { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ty-state { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ty-tile.on .ty-state { color: color-mix(in srgb, var(--ty-tint) 55%, #fff); }
+.ty-more { position: absolute; top: 2px; right: 2px; width: 26px; height: 26px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); font-size: 16px; line-height: 1; padding: 0; }
+.ty-more:active { background: rgba(255, 255, 255, .1); }
+.ty-err { grid-column: 1 / -1; font-size: 12px; color: #f59e0b; }
+.ty-scenes { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; flex: none; }
+.ty-scenes::-webkit-scrollbar { display: none; }
+.ty-scene { flex: none; border: 1px solid rgba(255, 106, 61, .35); background: rgba(255, 106, 61, .1); color: var(--text); border-radius: 999px; padding: 6px 12px; font-size: 12px; white-space: nowrap; }
+.ty-scene:active { transform: scale(.96); }
+.ty-panel { width: min(520px, 100%); }
+.ty-head { --ty-tint: rgb(250 204 21); display: flex; align-items: center; gap: 12px; margin: 4px 0 12px; }
+.ty-head h2 { margin: 0; font-size: 19px; overflow-wrap: anywhere; }
+.ty-head-text { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.ty-sub { color: var(--muted); font-size: 12px; }
+.ty-power { flex: none; width: 54px; height: 54px; border-radius: 50%; border: 1px solid var(--line); background: rgba(255, 255, 255, .06); font-size: 24px; color: var(--text); }
+.ty-power.on { background: rgba(250, 204, 21, .3); border-color: #facc15; background: color-mix(in srgb, var(--ty-tint) 30%, transparent); border-color: var(--ty-tint); box-shadow: 0 0 18px color-mix(in srgb, var(--ty-tint) 45%, transparent); }
+.ty-power:disabled { opacity: .7; }
+.ty-body { display: flex; flex-direction: column; gap: 10px; }
+.ty-row { display: flex; flex-direction: column; gap: 6px; padding: 8px 0 0; border-top: 1px solid var(--line); }
+.ty-row-inline { flex-direction: row; align-items: center; justify-content: space-between; }
+.ty-row-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; }
+.ty-row-head span, .ty-row-inline > span { color: var(--muted); }
+.ty-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.ty-chip { border: 1px solid var(--line); background: rgba(255, 255, 255, .05); color: var(--text); border-radius: 999px; padding: 6px 12px; font-size: 12px; }
+.ty-chip.on { background: rgba(255, 106, 61, .22); border-color: #ff6a3d; }
+.ty-chip:disabled, .ty-colour:disabled { opacity: .5; }
+.ty-switch { position: relative; width: 46px; height: 26px; border-radius: 13px; border: 0; background: rgba(255, 255, 255, .16); padding: 0; flex: none; transition: background .2s; }
+.ty-switch i { position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: transform .2s; }
+.ty-switch.on { background: #ff6a3d; }
+.ty-switch.on i { transform: translateX(20px); }
+.ty-switch:disabled { opacity: .5; }
+.ty-range { width: 100%; flex: none; height: 30px; margin: 0; touch-action: none; }
+input.ty-range::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: linear-gradient(to right, #ff6a3d var(--p, 50%), rgba(255, 255, 255, .14) var(--p, 50%)); }
+input.ty-range::-webkit-slider-thumb { width: 22px; height: 22px; margin-top: -8px; background: #fff; border: 2px solid #0006; }
+.ty-range.warm::-webkit-slider-runnable-track, .ty-range.hue::-webkit-slider-runnable-track, .ty-range.sat::-webkit-slider-runnable-track, .ty-range.val::-webkit-slider-runnable-track { height: 14px; border-radius: 7px; }
+.ty-range.warm::-webkit-slider-runnable-track { background: linear-gradient(90deg, #ffb35c, #fff5e6, #cfe6ff); }
+.ty-range.hue::-webkit-slider-runnable-track { background: linear-gradient(90deg, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00); }
+.ty-range.sat::-webkit-slider-runnable-track { background: linear-gradient(90deg, #fff, var(--ty-hue, #ff6a3d)); }
+.ty-range.val::-webkit-slider-runnable-track { background: linear-gradient(90deg, #222, #fff); }
+.ty-range.warm::-webkit-slider-thumb, .ty-range.hue::-webkit-slider-thumb, .ty-range.sat::-webkit-slider-thumb, .ty-range.val::-webkit-slider-thumb { width: 24px; height: 24px; margin-top: -5px; }
+.ty-range:disabled { opacity: .5; }
+.ty-slider-label { color: var(--dim); font-size: 10px; letter-spacing: .06em; text-transform: uppercase; margin-top: 2px; }
+.ty-swatch { width: 22px; height: 22px; border-radius: 50%; border: 2px solid #fff4; }
+.ty-colours { display: flex; flex-wrap: wrap; gap: 8px; }
+.ty-colour { width: 32px; height: 32px; border-radius: 50%; border: 2px solid #fff3; padding: 0; }
+.ty-colour:active { transform: scale(.92); }
+.ty-info { margin-top: 4px; }
 .w-apps { padding: 9px 12px; display: flex; flex-direction: column; gap: 6px; }
 .w-apps .w-title { color: #a78bfa; }
 .ap-count { color: var(--muted); font-weight: 600; }

@@ -695,6 +695,25 @@ nav a.on::before { color: var(--accent); }
       </div>
 
       <div class="card">
+        <h3 data-i18n="s.tuya.title">Tuya / Smart Life</h3>
+        <p class="hint" style="margin:0 0 12px" data-i18n-html="s.tuya.hint">For the <b>Tuya / Smart Life</b> widget. At <i>platform.tuya.com</i> create a cloud project (Smart Home, in your app account's data center), link your Smart Life or Tuya Smart app account under <i>Devices › Link App Account</i>, and copy the project's Access ID and Access Secret here. The secret stays on this computer; the phone only sees the devices its widgets list. Step by step: docs/TUYA.md.</p>
+        <div class="grid2">
+          <div class="field"><label data-i18n="s.tuya.region">Data center</label><select data-bind="tuya.region">
+            <option value="eu">Central Europe (Turkey, most of Europe)</option>
+            <option value="weu">Western Europe</option>
+            <option value="us">Western America</option>
+            <option value="ueaz">Eastern America</option>
+            <option value="in">India</option>
+            <option value="sg">Singapore</option>
+            <option value="cn">China</option>
+          </select></div>
+          <div class="field"><label data-i18n="s.tuya.accessId">Access ID</label><input type="text" data-bind="tuya.accessId" autocomplete="off" spellcheck="false"></div>
+          <div class="field"><label data-i18n="s.tuya.accessSecret">Access Secret</label><input type="password" data-bind="tuya.accessSecret" autocomplete="off"></div>
+        </div>
+        <div class="row"><button class="btn sm" id="tuyaTest" data-i18n="s.test">Test</button><span class="hint" id="tuyaState"></span></div>
+      </div>
+
+      <div class="card">
         <h3 data-i18n="s.discord.title">Discord</h3>
         <div class="row" style="margin-bottom:8px"><label class="switch"><input type="checkbox" data-bind="discord.enabled"><span></span></label> <span data-i18n="s.discord.enable">Connect to the Discord app on this PC (for the Discord widget)</span></div>
         <p class="hint" style="margin:0 0 12px" data-i18n="s.discord.hint">Create an application at discord.com/developers/applications, add the redirect http://127.0.0.1 under OAuth2, and copy its client ID and secret here. Discord asks you to approve PhoneBox once. If it refuses the login, add your account under the application's App Testers. Step by step: docs/DISCORD.md.</p>
@@ -2191,6 +2210,7 @@ function optionField(w, o, onValChange) {
       } }), rich(`${p.icon || ''} ${p.title || p.id}`.trim())))));
     }
     case 'ha-items': return haItemsEditor(w, o, set);
+    case 'tuya-items': return tuyaItemsEditor(w, o, set);
     case 'steam-games': return steamGamesEditor(w, o, set);
     case 'plex-playlists': return plexPlaylistsEditor(w, o, set);
     case 'shortcuts': {
@@ -2294,6 +2314,79 @@ function haItemsEditor(w, o, set) {
   return h('div', { class: 'field' }, h('label', {}, o.label), box, list,
     h('button', { class: 'btn sm', onclick: () => { if (rows.length >= HA_MAX) return; rows.push({ id: '' }); render(); box.querySelector('.ha-row:last-child input')?.focus(); } }, '＋ ' + t('s.ha.add')),
     h('span', { class: 'hint', style: { display: 'block', marginTop: '6px' } }, t('s.ha.hint')));
+}
+
+// Tuya widget: the devices of the linked Smart Life account (read from the cloud through the agent), each row with its
+// own display name, icon and whether the phone may control it. Rows are kept in the order shown here.
+const TUYA_EMOJIS = ['💡', '🔌', '⚡', '🪟', '🚪', '🔒', '🌀', '❄️', '🌡️', '🔥', '💧', '🌫️', '🧹', '📷', '🏃', '🧍', '🔊', '📺', '☕', '🌱', '🛋️', '🛏️', '🍳', '🚿', '🏠', '🌙', '☀️', '🎄'];
+let tuyaPicker = null; // the device list, fetched once per page load (a successful answer only)
+function tuyaItemsEditor(w, o, set) {
+  const MAX = 60, MAX_NAME = 80, MAX_ICON = 16;
+  let rows = (Array.isArray(optVal(w, o)) ? optVal(w, o) : []).filter((x) => x && typeof x === 'object' && typeof x.id === 'string').map((x) => ({ ...x }));
+  const widgetOn = () => w.options?.control !== false;
+  const box = h('div', { class: 'ha-rows' });
+  const status = h('span', { class: 'hint', style: { display: 'block', marginTop: '6px' } });
+  const pick = h('select', { style: { flex: '1 1 220px', minWidth: '0' } });
+  const nameOf = (id) => (tuyaPicker?.devices || []).find((d) => d.id === id)?.name;
+  const save = () => {
+    const out = [], seen = new Set();
+    for (const r of rows) {
+      const id = String(r.id ?? '').trim();
+      if (!/^[A-Za-z0-9_-]{1,64}$/.test(id) || seen.has(id)) continue;
+      if (seen.size >= MAX) break;
+      seen.add(id);
+      const item = { id };
+      const name = String(r.name ?? '').trim().slice(0, MAX_NAME), icon = String(r.icon ?? '').trim().slice(0, MAX_ICON);
+      if (name) item.name = name;
+      if (icon) item.icon = icon;
+      item.control = typeof r.control === 'boolean' ? r.control : widgetOn();
+      r.control = item.control;
+      out.push(item);
+    }
+    set(o.key, out);
+  };
+  const fillPick = () => {
+    const taken = new Set(rows.map((r) => r.id));
+    const free = (tuyaPicker?.devices || []).filter((d) => !taken.has(d.id));
+    pick.replaceChildren(h('option', { value: '' }, free.length ? t('s.tuya.pick') : tuyaPicker ? t('s.tuya.allAdded') : t('w.loading')),
+      ...free.map((d) => h('option', { value: d.id }, `${d.name}${d.online ? '' : ' (' + t('s.tuya.offline') + ')'} · ${d.category}`)));
+  };
+  let picking = -1;
+  const render = () => {
+    box.replaceChildren(...rows.map((r, i) => {
+      const text = (key, ph, flex, max) => h('input', { type: 'text', value: r[key] ?? '', placeholder: ph, maxlength: max, spellcheck: 'false', style: { flex, minWidth: '0' }, oninput: (e) => { r[key] = e.target.value; save(); } });
+      const choose = (em) => { r.icon = em; save(); picking = -1; render(); };
+      return h('div', { class: 'ha-row' },
+        h('div', { class: 'row', style: { gap: '6px', flexWrap: 'wrap', alignItems: 'center' } },
+          h('b', { style: { flex: '1 1 160px', minWidth: '0', overflow: 'hidden', textOverflow: 'ellipsis' }, title: r.id }, nameOf(r.id) || r.id),
+          text('name', t('s.tuya.namePh'), '1 1 160px', MAX_NAME)),
+        h('div', { class: 'row', style: { gap: '6px', marginTop: '6px', flexWrap: 'wrap' } }, text('icon', t('s.ha.iconPh'), '0 0 64px', MAX_ICON),
+          h('button', { class: 'btn sm', onclick: () => { picking = picking === i ? -1 : i; render(); } }, picking === i ? t('s.ha.close') : t('s.ha.pickIcon')),
+          h('button', { class: 'btn sm', title: t('s.ha.up'), disabled: i === 0, onclick: () => { [rows[i - 1], rows[i]] = [rows[i], rows[i - 1]]; save(); render(); } }, '▲'),
+          h('button', { class: 'btn sm', title: t('s.ha.down'), disabled: i === rows.length - 1, onclick: () => { [rows[i + 1], rows[i]] = [rows[i], rows[i + 1]]; save(); render(); } }, '▼'),
+          h('button', { class: 'btn sm', title: t('s.ha.remove'), onclick: () => { rows.splice(i, 1); picking = -1; save(); render(); fillPick(); } }, '✕')),
+        picking === i ? h('div', { class: 'emojis' }, h('button', { style: { width: 'auto', padding: '0 8px', fontSize: '12px' }, onclick: () => choose('') }, t('s.ha.defaultIcon')),
+          ...TUYA_EMOJIS.map((em) => h('button', { 'data-emoji': em, title: em, 'aria-label': em, onclick: () => choose(em) }, rich(em)))) : null,
+        h('div', { class: 'row', style: { gap: '4px', marginTop: '4px' } }, h('label', { class: 'check' },
+          h('input', { type: 'checkbox', checked: typeof r.control === 'boolean' ? r.control : widgetOn(), onchange: (e) => { r.control = e.target.checked; save(); } }), t('s.tuya.allowControl'))));
+    }), ...(rows.length ? [] : [h('div', { class: 'hint' }, t('s.tuya.none'))]));
+  };
+  const add = (id) => { if (!id || rows.length >= MAX || rows.some((r) => r.id === id)) return; rows.push({ id }); save(); render(); fillPick(); };
+  pick.onchange = () => { add(pick.value); };
+  const load = (force) => {
+    if (tuyaPicker && !force) { fillPick(); render(); return; }
+    status.textContent = t('w.loading');
+    fetch('/api/tuya/devices').then((r) => r.json()).then((d) => {
+      if (d.error && !(d.devices || []).length) { status.textContent = d.error; return; }
+      tuyaPicker = d; status.textContent = d.error || ''; fillPick(); render();
+    }).catch(() => { status.textContent = t('s.tuya.noAnswer'); });
+  };
+  render(); fillPick(); load(false);
+  return h('div', { class: 'field' }, h('label', {}, o.label), box,
+    h('div', { class: 'row', style: { gap: '6px', marginTop: '6px', flexWrap: 'wrap' } }, pick,
+      h('button', { class: 'btn sm', onclick: () => { for (const d of tuyaPicker?.devices || []) add(d.id); } }, t('s.tuya.addAll')),
+      h('button', { class: 'btn sm', onclick: () => load(true) }, t('s.js.refresh'))),
+    status);
 }
 
 // Plex playlists widget: tick playlists loaded from the Plex server. A tick creates (or reuses) a plex-playlist control in the
@@ -2645,6 +2738,14 @@ $('haTest').onclick = async () => {
     const r = await (await fetch('/api/ha/test', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cfg.homeAssistant || {}) })).json();
     $('haState').textContent = r.result;
   } catch (_) { $('haState').textContent = 'Could not check'; }
+};
+$('tuyaTest').onclick = async () => {
+  $('tuyaState').textContent = t('s.tuya.checking');
+  try {
+    const r = await (await fetch('/api/tuya/test', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cfg.tuya || {}) })).json();
+    $('tuyaState').textContent = r.result;
+    tuyaPicker = null; // the next device editor reads the list again with these settings
+  } catch (_) { $('tuyaState').textContent = t('s.tuya.noAnswer'); }
 };
 // Phone mic: live state under the settings (Windows only; the agent leaves it off elsewhere).
 async function renderPhoneMicState() {

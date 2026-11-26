@@ -55,6 +55,8 @@ public sealed class AgentConfig
     public CameraConfig Cameras { get; set; } = new();
     /// <summary>Home Assistant address and long-lived access token (the token never goes to the phone).</summary>
     public HomeAssistantConfig HomeAssistant { get; set; } = new();
+    /// <summary>Tuya / Smart Life cloud project (Tuya IoT Platform): data center, Access ID and Access Secret (the secret never goes to the phone).</summary>
+    public TuyaConfig Tuya { get; set; } = new();
     /// <summary>OBS Studio's WebSocket server (obs-websocket 5).</summary>
     public ObsConfig Obs { get; set; } = new();
     /// <summary>Discord desktop app (local IPC): the developer application's client id and secret (the secret never goes to the phone).</summary>
@@ -657,6 +659,16 @@ public sealed class HomeAssistantConfig
     public string? Token { get; set; }
 }
 
+public sealed class TuyaConfig
+{
+    /// <summary>The data center of the Smart Life / Tuya Smart app account: eu, weu, us, ueaz, cn, in or sg.</summary>
+    public string Region { get; set; } = "eu";
+    /// <summary>The cloud project's Access ID (client id).</summary>
+    public string? AccessId { get; set; }
+    /// <summary>The cloud project's Access Secret (client secret). Never sent to the phone.</summary>
+    public string? AccessSecret { get; set; }
+}
+
 public sealed class PhoneConfig
 {
     /// <summary>The id the phone sends (X-PhoneBox-Device).</summary>
@@ -744,6 +756,15 @@ public sealed partial class ConfigStore(string path)
     {
         if (proposed?.Steam is not { ApiKey: null } steam || storedKey is null) return false;
         steam.ApiKey = storedKey;
+        return true;
+    }
+
+    /// <summary>The same for the Tuya Access Secret (redacted like Steam's key), as long as the Access ID is unchanged.</summary>
+    internal static bool PreserveTuyaSecret(AgentConfig? proposed, TuyaConfig stored)
+    {
+        if (proposed?.Tuya is not { AccessSecret: null } tuya || stored.AccessSecret is null) return false;
+        if (!string.Equals(tuya.AccessId?.Trim(), stored.AccessId, StringComparison.Ordinal)) return false;
+        tuya.AccessSecret = stored.AccessSecret;
         return true;
     }
 
@@ -1054,6 +1075,10 @@ public sealed partial class ConfigStore(string path)
         c.HomeAssistant ??= new();
         c.HomeAssistant.Url = string.IsNullOrWhiteSpace(c.HomeAssistant.Url) ? null : c.HomeAssistant.Url.Trim().TrimEnd('/');
         c.HomeAssistant.Token = string.IsNullOrWhiteSpace(c.HomeAssistant.Token) ? null : c.HomeAssistant.Token.Trim();
+        c.Tuya ??= new();
+        c.Tuya.Region = TuyaCloud.Hosts.ContainsKey((c.Tuya.Region ?? "").Trim().ToLowerInvariant()) ? c.Tuya.Region!.Trim().ToLowerInvariant() : "eu";
+        c.Tuya.AccessId = string.IsNullOrWhiteSpace(c.Tuya.AccessId) ? null : c.Tuya.AccessId.Trim();
+        c.Tuya.AccessSecret = string.IsNullOrWhiteSpace(c.Tuya.AccessSecret) ? null : c.Tuya.AccessSecret.Trim();
         c.Console ??= new();
         c.Console.Profiles = (c.Console.Profiles ?? []).Where(p => p is not null).Take(200).ToList(); // more than 30 is refused on save
         var consoleIds = new HashSet<string>();

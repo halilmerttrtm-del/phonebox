@@ -13990,6 +13990,66 @@
   for (const [lang, entries] of Object.entries(GUBA_CATALOG)) {
     CATALOG[lang] = { ...CATALOG[lang], ...entries };
   }
+  // Tuya / Smart Life widget and settings (English and Turkish; other languages fall back to English)
+  const TUYA_I18N = {
+    strings: {
+      en: {
+        's.tuya.title': 'Tuya / Smart Life',
+        's.tuya.hint': "For the <b>Tuya / Smart Life</b> widget. At <i>platform.tuya.com</i> create a cloud project (Smart Home, in your app account's data center), link your Smart Life or Tuya Smart app account under <i>Devices › Link App Account</i>, and copy the project's Access ID and Access Secret here. The secret stays on this computer; the phone only sees the devices its widgets list. Step by step: docs/TUYA.md.",
+        's.tuya.region': 'Data center', 's.tuya.accessId': 'Access ID', 's.tuya.accessSecret': 'Access Secret',
+        's.tuya.checking': 'checking…', 's.tuya.noAnswer': 'The agent did not answer',
+        's.tuya.allowControl': 'Allow control from the phone', 's.tuya.none': 'No devices yet: pick them below.',
+        's.tuya.namePh': "Display name (empty = the app's name)", 's.tuya.addAll': '＋ Add all', 's.tuya.pick': '＋ Add a device…', 's.tuya.allAdded': 'All devices are added', 's.tuya.offline': 'offline',
+      },
+      tr: {
+        's.tuya.title': 'Tuya / Smart Life',
+        's.tuya.hint': '<b>Tuya / Smart Life</b> widget\'ı için. <i>platform.tuya.com</i> adresinde bir bulut projesi oluşturun (Smart Home, uygulama hesabınızın veri merkezinde), Smart Life veya Tuya Smart hesabınızı <i>Devices › Link App Account</i> altından bağlayın ve projenin Access ID ile Access Secret değerlerini buraya kopyalayın. Secret bu bilgisayarda kalır; telefon yalnızca widget\'larında listelenen cihazları görür. Adım adım: docs/TUYA.md.',
+        's.tuya.region': 'Veri merkezi', 's.tuya.accessId': 'Access ID', 's.tuya.accessSecret': 'Access Secret',
+        's.tuya.checking': 'kontrol ediliyor…', 's.tuya.noAnswer': 'Ajan yanıt vermedi',
+        's.tuya.allowControl': 'Telefondan kontrole izin ver', 's.tuya.none': 'Henüz cihaz yok: aşağıdan seçin.',
+        's.tuya.namePh': 'Görünen ad (boş = uygulamadaki ad)', 's.tuya.addAll': '＋ Tümünü ekle', 's.tuya.pick': '＋ Cihaz ekle…', 's.tuya.allAdded': 'Tüm cihazlar eklendi', 's.tuya.offline': 'çevrimdışı',
+      },
+    },
+    catalog: {
+      tr: {
+        'Tuya / Smart Life': 'Tuya / Smart Life',
+        'Your Smart Life / Tuya devices (set up in Settings › General): tap to switch, ⋯ for brightness, colour, warmth, modes, timers, curtains, climate and sensor values; optional Tap-to-Run scenes.':
+          'Smart Life / Tuya cihazlarınız (Ayarlar › Genel\'de kurulur): dokununca açılır/kapanır, ⋯ ile parlaklık, renk, renk sıcaklığı, modlar, zamanlayıcılar, perdeler, klima ve sensör değerleri; isteğe bağlı Dokun-Çalıştır sahneleri.',
+        'Devices': 'Cihazlar',
+        'Allow control from the phone (default for devices that do not set their own)': 'Telefondan kontrole izin ver (kendi ayarı olmayan cihazlar için varsayılan)',
+        'Show Tap-to-Run scenes': 'Dokun-Çalıştır sahnelerini göster',
+        'Refresh every (seconds; the free Tuya plan allows about 26,000 calls a month)': 'Yenileme aralığı (saniye; ücretsiz Tuya planı ayda yaklaşık 26.000 çağrıya izin verir)',
+        'Smart home': 'Akıllı ev',
+        'Tuya / Smart Life lights, plugs, curtains and sensors with all their controls, Tap-to-Run scenes, the clock and the weather.':
+          'Tuya / Smart Life ışıkları, prizleri, perdeleri ve sensörleri tüm kontrolleriyle; Dokun-Çalıştır sahneleri, saat ve hava durumu.',
+      },
+    },
+    panel: {
+      tr: {
+        'Tuya': 'Tuya', 'Smart home': 'Akıllı ev', 'Power': 'Güç', 'Socket 1': 'Priz 1', 'Socket 2': 'Priz 2', 'Socket 3': 'Priz 3', 'Socket 4': 'Priz 4', 'Socket 5': 'Priz 5', 'Socket 6': 'Priz 6',
+        'USB': 'USB', 'USB 2': 'USB 2', 'Clean': 'Temizlik', 'Fan': 'Fan', 'Light': 'Işık', 'Mode': 'Mod', 'Brightness': 'Parlaklık', 'Colour temperature': 'Renk sıcaklığı',
+        'Colour': 'Renk', 'Timer': 'Zamanlayıcı', 'Timer 2': 'Zamanlayıcı 2', 'Curtain': 'Perde', 'Position': 'Konum', 'Reverse direction': 'Yönü ters çevir',
+        'Target temperature': 'Hedef sıcaklık', 'Temperature': 'Sıcaklık', 'Humidity': 'Nem', 'Target humidity': 'Hedef nem', 'Fan speed': 'Fan hızı', 'Direction': 'Yön',
+        'Child lock': 'Çocuk kilidi', 'After a power cut': 'Elektrik kesintisinden sonra', 'Indicator light': 'Gösterge ışığı', 'Power draw': 'Anlık güç', 'Current': 'Akım',
+        'Voltage': 'Gerilim', 'Energy': 'Enerji', 'Battery': 'Pil', 'Door': 'Kapı', 'Motion': 'Hareket', 'Presence': 'Varlık', 'Water leak': 'Su kaçağı', 'Smoke': 'Duman',
+        'PM2.5': 'PM2.5', 'CO₂': 'CO₂', 'Ionizer': 'İyonizer', 'Sleep': 'Uyku', 'Eco': 'Eko', 'Heating': 'Isıtma', 'Lock': 'Kilit', 'Reset filter': 'Filtreyi sıfırla',
+        'Suction': 'Emiş', 'Horizontal swing': 'Yatay salınım', 'Vertical swing': 'Dikey salınım', 'Temperature unit': 'Sıcaklık birimi', 'Backlight': 'Arka ışık',
+        'Do not disturb': 'Rahatsız etme', 'White': 'Beyaz', 'Scene': 'Sahne', 'Music': 'Müzik', 'Open': 'Açık', 'Stop': 'Durdur', 'Close': 'Kapat', 'Continue': 'Devam',
+        'Auto': 'Otomatik', 'Cool': 'Soğutma', 'Heat': 'Isıtma', 'Dehumidify': 'Nem alma', 'Low': 'Düşük', 'Medium': 'Orta', 'High': 'Yüksek', 'Strong': 'Güçlü',
+        'Forward': 'İleri', 'Reverse': 'Geri', 'On': 'Açık', 'Off': 'Kapalı', 'Remember': 'Son durumu hatırla', 'Follow the switch': 'Anahtarı izle', 'Show position': 'Konumu göster',
+        'Manual': 'Manuel', 'Smart': 'Akıllı', 'Standby': 'Bekleme', 'Go charging': 'Şarja dön', 'Spot': 'Nokta', 'Edges': 'Kenarlar', 'Spiral': 'Spiral', 'Natural': 'Doğal',
+        'Normal': 'Normal', 'Yes': 'Evet', 'No': 'Hayır', 'Closed': 'Kapalı', 'Alarm': 'Alarm', 'OK': 'Normal', 'h': 'sa', 'min': 'dk', 'Hue': 'Renk tonu', 'Saturation': 'Doygunluk',
+        'Pick devices in the widget settings on the PC': 'Cihazları bilgisayardaki widget ayarlarından seçin', 'More controls': 'Diğer kontroller',
+        'Turn on "Allow control" in the widget settings on the PC': 'Bilgisayardaki widget ayarlarında "Kontrole izin ver"i açın', 'View only': 'Yalnızca görüntüleme',
+        'This device has no other controls.': 'Bu cihazın başka kontrolü yok.', 'Could not switch it': 'Değiştirilemedi',
+        'enum.open': 'Aç', 'enum.close': 'Kapat', 'enum.stop': 'Durdur', 'enum.continue': 'Devam et', 'enum.back': 'Geri', 'enum.forward': 'İleri',
+      },
+    },
+  };
+  for (const [lang, entries] of Object.entries(TUYA_I18N.strings)) STRINGS[lang] = { ...STRINGS[lang], ...entries };
+  for (const [lang, entries] of Object.entries(TUYA_I18N.catalog)) CATALOG[lang] = { ...CATALOG[lang], ...entries };
+  // The widget's own words ("Light", "Current", "Closed"…) are kept apart from PANEL: the same English word can mean
+  // something else elsewhere in the panel. widgets/tuya.js looks here first (TUYA_PANEL), then in PANEL.
   delete window.PhoneBoxLocaleData;
 
   let pref = 'auto';
@@ -14128,6 +14188,7 @@
     STRINGS,
     CATALOG,
     PANEL,
+    TUYA_PANEL: TUYA_I18N.panel,
     resolveLang,
     setLang,
     getLang,
