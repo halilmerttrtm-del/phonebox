@@ -996,6 +996,9 @@ class MainActivity : Activity(), SensorEventListener {
                 val want = when (mode) {
                     "portrait" -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
                     "auto" -> ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR
+                    // one fixed landscape side, for a phone in a stand: it never turns over
+                    "landscape-left" -> ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+                    "landscape-right" -> ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE
                     else -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
                 }
                 if (requestedOrientation != want) requestedOrientation = want
