@@ -103,13 +103,26 @@ const WINDOWS_ONLY = {
   balance: () => tp('Balance is only on Windows for now'),
 };
 
+/** The widget's "hide" option as a test on a device name: a name or part of one per line hides the matching devices;
+ *  a line starting with ! keeps the ones it matches even so ("Voicemeeter" + "!AUX Input"). */
+function hideTest(options) {
+  const rules = String(options.hide || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+  const hide = rules.filter(s => !s.startsWith('!')).map(s => s.toLowerCase());
+  const keep = rules.filter(s => s.startsWith('!')).map(s => s.slice(1).trim().toLowerCase()).filter(Boolean);
+  return name => {
+    const n = String(name || '').toLowerCase();
+    return hide.some(p => n.includes(p)) && !keep.some(p => n.includes(p));
+  };
+}
+
 function audioView(box, options, mode) {
   const root = h('div', `deck-list ${options.layout === 'vertical' ? 'deck-vertical' : ''}`);
   box.append(root);
   const rows = new Map();
+  const hidden = hideTest(options);
   return data => {
     if (!data.audio?.available) { empty(root, data.audio?.error || tp('Audio is unavailable on this computer')); return; }
-    let items = mode === 'apps' || mode === 'app' ? data.audio.sessions || [] : data.audio.devices || [];
+    let items = mode === 'apps' || mode === 'app' ? data.audio.sessions || [] : (data.audio.devices || []).filter(d => !hidden(d.name));
     if (mode === 'mic') items = items.filter(d => d.direction === 'input');
     if (mode === 'output') items = items.filter(d => d.direction === 'output');
     if (options.device) items = items.filter(d => d.id === options.device);
@@ -170,15 +183,7 @@ function chooser(box, options, which) {
     const name = line.slice(0, separator).trim(), label = line.slice(separator + 1).trim();
     if (name && label) labels.set(name, label);
   }
-  // "hide": a name or part of a name per line hides the matching devices; a line starting with ! keeps the ones it
-  // matches even so ("Voicemeeter" + "!AUX Input" leaves one Voicemeeter device out of many)
-  const hideRules = String(options.hide || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean);
-  const hidePart = hideRules.filter(s => !s.startsWith('!')).map(s => s.toLowerCase());
-  const keepPart = hideRules.filter(s => s.startsWith('!')).map(s => s.slice(1).trim().toLowerCase()).filter(Boolean);
-  const hidden = name => {
-    const n = String(name || '').toLowerCase();
-    return hidePart.some(p => n.includes(p)) && !keepPart.some(p => n.includes(p));
-  };
+  const hidden = hideTest(options);
   let signature = '';
   return data => {
     // the system output is listed on Linux and macOS too, but only Windows can switch the default device
