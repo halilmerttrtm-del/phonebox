@@ -197,7 +197,8 @@ W.tuya = {
         if (!d) return h('div', 'ty-tile gone', h('span', 'ty-ico', rich(it.icon || '◻️')), h('span', 'ty-name', it.name || it.id), h('b', 'ty-state', '—'));
         d.label = it.name || d.name;
         d.emoji = it.icon || TUYA_ICONS[d.category] || '◻️';
-        const on = isOn(d), main = mainOf(d), can = d.control && d.online;
+        // an offline device's last state is stale: it is not shown as on
+        const on = d.online && isOn(d), main = mainOf(d), can = d.control && d.online;
         const more = d.functions.some((f) => f.code !== main && !SKIP.has(f.code)) || d.readable.length > 0;
         const tile = h('div', 'ty-tile' + (on ? ' on' : '') + (can && main ? ' can' : '') + (busy === d.id ? ' busy' : '') + (!d.online ? ' gone' : ''),
           h('span', 'ty-ico', rich(d.emoji)), h('span', 'ty-name', d.label), h('b', 'ty-state', summary(d)));
