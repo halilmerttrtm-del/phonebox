@@ -170,6 +170,15 @@ function chooser(box, options, which) {
     const name = line.slice(0, separator).trim(), label = line.slice(separator + 1).trim();
     if (name && label) labels.set(name, label);
   }
+  // "hide": a name or part of a name per line hides the matching devices; a line starting with ! keeps the ones it
+  // matches even so ("Voicemeeter" + "!AUX Input" leaves one Voicemeeter device out of many)
+  const hideRules = String(options.hide || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+  const hidePart = hideRules.filter(s => !s.startsWith('!')).map(s => s.toLowerCase());
+  const keepPart = hideRules.filter(s => s.startsWith('!')).map(s => s.slice(1).trim().toLowerCase()).filter(Boolean);
+  const hidden = name => {
+    const n = String(name || '').toLowerCase();
+    return hidePart.some(p => n.includes(p)) && !keepPart.some(p => n.includes(p));
+  };
   let signature = '';
   return data => {
     // the system output is listed on Linux and macOS too, but only Windows can switch the default device
@@ -177,7 +186,7 @@ function chooser(box, options, which) {
       if (signature !== 'windows-only') { signature = 'windows-only'; empty(list, tp('Switching audio devices is only on Windows for now')); }
       return;
     }
-    const items = which === 'media' ? data.media || [] : which === 'plans' ? data.powerPlans || [] : (data.audio?.devices || []).filter(d => d.direction === which);
+    const items = which === 'media' ? data.media || [] : which === 'plans' ? data.powerPlans || [] : (data.audio?.devices || []).filter(d => d.direction === which && !hidden(d.name));
     const role = options.role || 'all';
     const roleIndex = {console:0,media:1,communications:2}[role];
     const chosen = which === 'media' ? selectedPlayer(data, options)?.id : roleIndex != null && ['input','output'].includes(which)
